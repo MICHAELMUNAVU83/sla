@@ -263,7 +263,8 @@ defmodule SlaWeb.UserAuth do
     ~p"/users/settings"
   end
 
-  def signed_in_path(_), do: ~p"/"
+  # Straight into the workspace, not the public site at "/".
+  def signed_in_path(_), do: ~p"/matters"
 
   @doc """
   Plug for routes that require the user to be authenticated.

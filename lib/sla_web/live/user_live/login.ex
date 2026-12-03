@@ -36,16 +36,6 @@ defmodule SlaWeb.UserLive.Login do
               <% end %>
             </p>
 
-            <div :if={local_mail_adapter?()} class="alert alert-info auth-alert">
-              <.icon name="hero-information-circle" class="size-6 shrink-0" />
-              <div>
-                <p>You are running the local mail adapter.</p>
-                <p>
-                  To see sent emails, visit <.link href="/dev/mailbox" class="underline">the mailbox page</.link>.
-                </p>
-              </div>
-            </div>
-
             <.form
               for={@form}
               id="login_form_magic"
@@ -146,9 +136,5 @@ defmodule SlaWeb.UserLive.Login do
      socket
      |> put_flash(:info, info)
      |> push_navigate(to: ~p"/users/log-in")}
-  end
-
-  defp local_mail_adapter? do
-    Application.get_env(:sla, Sla.Mailer)[:adapter] == Swoosh.Adapters.Local
   end
 end

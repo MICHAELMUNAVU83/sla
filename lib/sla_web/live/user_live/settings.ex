@@ -7,82 +7,165 @@ defmodule SlaWeb.UserLive.Settings do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="text-center">
-        <.header>
-          Account Settings
-          <:subtitle>Manage your account email address and password settings</:subtitle>
-        </.header>
+      <.page_header title="Settings" eyebrow="Your account" />
+
+      <div class="settings-profile">
+        <span class="settings-avatar">{initial(@current_scope.user)}</span>
+        <div>
+          <p class="settings-name">{@current_scope.user.name}</p>
+          <p class="settings-meta">
+            {@current_email} · {String.capitalize(@current_scope.user.role)}
+          </p>
+        </div>
       </div>
 
-      <.form for={@email_form} id="email_form" phx-submit="update_email" phx-change="validate_email">
-        <.input
-          field={@email_form[:email]}
-          type="email"
-          label="Email"
-          autocomplete="username"
-          spellcheck="false"
-          required
-        />
-        <.button variant="primary" phx-disable-with="Changing...">Change Email</.button>
-      </.form>
-
-      <div class="divider" />
-
-      <.form
-        for={@notification_form}
-        id="notification-preferences-form"
-        phx-submit="update_notifications"
-        class="form-card"
-      >
-        <h2 class="section-title">Notifications</h2>
-        <.input field={@notification_form[:in_app]} type="checkbox" label="In-app notifications" />
-        <.input field={@notification_form[:email]} type="checkbox" label="Daily email digest" />
-        <.button class="btn-primary">Save notification preferences</.button>
-      </.form>
-
-      <div class="divider" />
-
-      <section id="beta-sigma-connection" class="form-card">
-        <h2 class="section-title">Beta Sigma</h2>
-        <%= if @beta_sigma_connected_at do %>
-          <p id="beta-sigma-connected" class="text-sm text-slate-600">
-            <.icon name="hero-check-circle" class="size-4 text-emerald-600" />
-            Connected since {Calendar.strftime(@beta_sigma_connected_at, "%d %b %Y")}.
-            You can clock in and send documents to Beta Sigma from this app.
-          </p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button
-              id="open-beta-sigma-connect"
-              type="button"
-              phx-click={show_modal("beta-sigma-connect-modal")}
-              class="btn-secondary"
-            >
-              Change token
-            </button>
-            <button
-              id="disconnect-beta-sigma"
-              type="button"
-              phx-click="disconnect_beta_sigma"
-              data-confirm="Disconnect Beta Sigma? You can connect again with a token at any time."
-              class="btn-secondary"
-            >
-              Disconnect
-            </button>
-          </div>
-        <% else %>
-          <p class="text-sm text-slate-600">
-            Connect your Beta Sigma account to clock in and send documents to Beta Sigma from here.
-          </p>
-          <button
-            id="open-beta-sigma-connect"
-            type="button"
-            phx-click={show_modal("beta-sigma-connect-modal")}
-            class="btn-primary mt-4"
+      <div class="settings-grid">
+        <.settings_card
+          id="settings-email"
+          icon="hero-envelope"
+          title="Email address"
+          description="Used to sign in and for notifications. We send a link to the new address to confirm the change."
+        >
+          <.form
+            for={@email_form}
+            id="email_form"
+            phx-submit="update_email"
+            phx-change="validate_email"
+            class="settings-form"
           >
-            <.icon name="hero-link" class="size-4" /> Connect Beta Sigma
-          </button>
-        <% end %>
-      </section>
+            <.input
+              field={@email_form[:email]}
+              type="email"
+              label="Email"
+              autocomplete="username"
+              spellcheck="false"
+              required
+            />
+            <div class="settings-actions">
+              <.button variant="primary" phx-disable-with="Sending…">Change email</.button>
+            </div>
+          </.form>
+        </.settings_card>
+
+        <.settings_card
+          id="settings-password"
+          icon="hero-lock-closed"
+          title="Password"
+          description="Use at least 12 characters. You will be signed out of other devices."
+        >
+          <.form
+            for={@password_form}
+            id="password_form"
+            action={~p"/users/update-password"}
+            method="post"
+            phx-change="validate_password"
+            phx-submit="update_password"
+            phx-trigger-action={@trigger_submit}
+            class="settings-form"
+          >
+            <input
+              name={@password_form[:email].name}
+              type="hidden"
+              id="hidden_user_email"
+              spellcheck="false"
+              value={@current_email}
+            />
+            <.input
+              field={@password_form[:password]}
+              type="password"
+              label="New password"
+              autocomplete="new-password"
+              spellcheck="false"
+              required
+            />
+            <.input
+              field={@password_form[:password_confirmation]}
+              type="password"
+              label="Confirm new password"
+              autocomplete="new-password"
+              spellcheck="false"
+            />
+            <div class="settings-actions">
+              <.button variant="primary" phx-disable-with="Saving…">Save password</.button>
+            </div>
+          </.form>
+        </.settings_card>
+
+        <.settings_card
+          id="settings-notifications"
+          icon="hero-bell"
+          title="Notifications"
+          description="Choose how you hear about reminders, deadlines and work assigned to you."
+        >
+          <.form
+            for={@notification_form}
+            id="notification-preferences-form"
+            phx-submit="update_notifications"
+            class="settings-form"
+          >
+            <.input
+              field={@notification_form[:in_app]}
+              type="checkbox"
+              label="In-app notifications (the bell at the top right)"
+            />
+            <.input
+              field={@notification_form[:email]}
+              type="checkbox"
+              label="Daily email digest"
+            />
+            <div class="settings-actions">
+              <.button variant="primary">Save preferences</.button>
+            </div>
+          </.form>
+        </.settings_card>
+
+        <.settings_card
+          id="beta-sigma-connection"
+          icon="hero-sparkles"
+          title="Beta Sigma"
+          description="Connect your Beta Sigma account to clock in and send documents to Beta Sigma from here."
+        >
+          <%= if @beta_sigma_connected_at do %>
+            <p id="beta-sigma-connected" class="settings-status settings-status-ok">
+              <.icon name="hero-check-circle" class="size-5" />
+              Connected since {Calendar.strftime(@beta_sigma_connected_at, "%d %b %Y")}
+            </p>
+            <div class="settings-actions">
+              <button
+                id="disconnect-beta-sigma"
+                type="button"
+                phx-click="disconnect_beta_sigma"
+                data-confirm="Disconnect Beta Sigma? You can connect again with a token at any time."
+                class="btn-secondary"
+              >
+                Disconnect
+              </button>
+              <button
+                id="open-beta-sigma-connect"
+                type="button"
+                phx-click={show_modal("beta-sigma-connect-modal")}
+                class="btn-secondary"
+              >
+                Change token
+              </button>
+            </div>
+          <% else %>
+            <p class="settings-status">
+              <.icon name="hero-link-slash" class="size-5" /> Not connected
+            </p>
+            <div class="settings-actions">
+              <button
+                id="open-beta-sigma-connect"
+                type="button"
+                phx-click={show_modal("beta-sigma-connect-modal")}
+                class="btn-primary"
+              >
+                <.icon name="hero-link" class="size-4" /> Connect Beta Sigma
+              </button>
+            </div>
+          <% end %>
+        </.settings_card>
+      </div>
 
       <.modal
         id="beta-sigma-connect-modal"
@@ -131,46 +214,35 @@ defmodule SlaWeb.UserLive.Settings do
           </div>
         </.form>
       </.modal>
-
-      <div class="divider" />
-
-      <.form
-        for={@password_form}
-        id="password_form"
-        action={~p"/users/update-password"}
-        method="post"
-        phx-change="validate_password"
-        phx-submit="update_password"
-        phx-trigger-action={@trigger_submit}
-      >
-        <input
-          name={@password_form[:email].name}
-          type="hidden"
-          id="hidden_user_email"
-          spellcheck="false"
-          value={@current_email}
-        />
-        <.input
-          field={@password_form[:password]}
-          type="password"
-          label="New password"
-          autocomplete="new-password"
-          spellcheck="false"
-          required
-        />
-        <.input
-          field={@password_form[:password_confirmation]}
-          type="password"
-          label="Confirm new password"
-          autocomplete="new-password"
-          spellcheck="false"
-        />
-        <.button variant="primary" phx-disable-with="Saving...">
-          Save Password
-        </.button>
-      </.form>
     </Layouts.app>
     """
+  end
+
+  attr :id, :string, required: true
+  attr :icon, :string, required: true
+  attr :title, :string, required: true
+  attr :description, :string, required: true
+  slot :inner_block, required: true
+
+  defp settings_card(assigns) do
+    ~H"""
+    <section id={@id} class="settings-card">
+      <header class="settings-card-head">
+        <span class="settings-card-icon"><.icon name={@icon} class="size-5" /></span>
+        <div>
+          <h2 class="section-title">{@title}</h2>
+          <p class="settings-card-copy">{@description}</p>
+        </div>
+      </header>
+      <div class="settings-card-body">{render_slot(@inner_block)}</div>
+    </section>
+    """
+  end
+
+  defp initial(%{name: name, email: email}) do
+    if(name in [nil, ""], do: email, else: name)
+    |> String.first()
+    |> String.upcase()
   end
 
   @impl true
