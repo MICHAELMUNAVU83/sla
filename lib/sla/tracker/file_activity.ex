@@ -2,7 +2,7 @@ defmodule Sla.Tracker.FileActivity do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @action_types ~w(email_sent email_received call meeting filing court_attendance letter document_received note other)
+  @action_types ~w(email_sent email_received call meeting filing court_attendance lodgement registration search letter document_received follow_up note other)
 
   schema "file_activities" do
     field :action_type, :string

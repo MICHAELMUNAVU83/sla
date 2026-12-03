@@ -32,8 +32,7 @@ defmodule SlaWeb.UserLive.Login do
                 You need to reauthenticate to perform sensitive actions on your account.
               <% else %>
                 Sign in to continue to the SLA practice workspace. New team member?
-                <.link navigate={~p"/users/register"} class="auth-inline-link">Sign up</.link>
-                for an account.
+                Ask an administrator to invite you.
               <% end %>
             </p>
 

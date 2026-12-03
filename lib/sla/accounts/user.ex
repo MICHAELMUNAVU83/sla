@@ -8,6 +8,8 @@ defmodule Sla.Accounts.User do
     field :active, :boolean, default: true
     field :totp_secret, :binary, redact: true
     field :totp_enabled_at, :utc_datetime
+    field :beta_sigma_token, :binary, redact: true
+    field :beta_sigma_connected_at, :utc_datetime
     field :notification_preferences, :map, default: %{"in_app" => true, "email" => true}
     field :email, :string
     field :password, :string, virtual: true, redact: true

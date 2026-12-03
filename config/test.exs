@@ -31,6 +31,10 @@ config :sla, :storage,
   adapter: Sla.Storage.Local,
   root: Path.join(System.tmp_dir!(), "sla-test-storage")
 
+config :sla, :beta_sigma,
+  base_url: "http://beta-sigma.test",
+  req_options: [plug: {Req.Test, Sla.BetaSigma}]
+
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
 

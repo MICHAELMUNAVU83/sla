@@ -75,6 +75,10 @@ defmodule SlaWeb.Layouts do
             name="hero-puzzle-piece"
             class="size-5"
           /><span>Integrations</span></.link>
+          <.link id="nav-beta-sigma" navigate={~p"/beta-sigma"}><.icon
+            name="hero-sparkles"
+            class="size-5"
+          /><span>Beta Sigma</span></.link>
           <.link id="nav-manual" navigate={~p"/manual"}><.icon name="hero-book-open" class="size-5" /><span>User manual</span></.link>
           <.link
             :if={Sla.Policy.admin?(@current_scope)}

@@ -9,12 +9,40 @@ defmodule SlaWeb.DocumentLive.Show do
     {:ok,
      socket
      |> assign(
+       beta_sigma_buckets: :idle,
        document: document,
        edit_form: edit_form(document),
        categories: Documents.list_categories(document.matter && document.matter.practice_area),
        matters: Matters.list_matters_for_user(user, %{"client" => document.client_id})
      )
      |> configure_version_upload()}
+  end
+
+  def handle_event("load-beta-sigma-buckets", _, socket) do
+    user = socket.assigns.current_scope.user
+
+    buckets =
+      case Sla.BetaSigma.list_buckets(user) do
+        {:ok, buckets} -> {:ok, Enum.filter(buckets, &("upload" in &1["capabilities"]))}
+        {:error, reason} -> {:error, Sla.BetaSigma.describe_error(reason)}
+      end
+
+    {:noreply, assign(socket, :beta_sigma_buckets, buckets)}
+  end
+
+  def handle_event("send-to-beta-sigma", %{"beta_sigma" => %{"bucket_id" => bucket_id}}, socket) do
+    user = socket.assigns.current_scope.user
+
+    case Sla.BetaSigma.send_document(user, socket.assigns.document, bucket_id) do
+      {:ok, _created} ->
+        {:noreply,
+         socket
+         |> close_modal("beta-sigma-modal")
+         |> put_flash(:info, "Sent to Beta Sigma. It will be searchable there in a few minutes.")}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, Sla.BetaSigma.describe_error(reason))}
+    end
   end
 
   def handle_event("validate-version", _, socket), do: {:noreply, socket}
@@ -99,6 +127,12 @@ defmodule SlaWeb.DocumentLive.Show do
             phx-click={show_modal("version-modal")}
             class="btn-secondary"
           ><.icon name="hero-arrow-up-tray" class="size-4" /> Upload version</button>
+          <button
+            id="open-beta-sigma-send"
+            type="button"
+            phx-click={JS.push("load-beta-sigma-buckets") |> show_modal("beta-sigma-modal")}
+            class="btn-secondary"
+          ><.icon name="hero-sparkles" class="size-4" /> Send to Beta Sigma</button>
           <.link
             id="download-document"
             href={~p"/documents/#{@document}/download"}
@@ -220,6 +254,42 @@ defmodule SlaWeb.DocumentLive.Show do
             <.button id="save-version" class="btn-primary" phx-disable-with="Uploading…">Add version</.button>
           </div>
         </.form>
+      </.modal>
+      <.modal
+        id="beta-sigma-modal"
+        title="Send to Beta Sigma"
+        subtitle="Add this document to a knowledge bucket so it can be searched there."
+      >
+        <%= case @beta_sigma_buckets do %>
+          <% {:ok, [_ | _] = buckets} -> %>
+            <.form
+              for={to_form(%{}, as: :beta_sigma)}
+              id="beta-sigma-send-form"
+              phx-submit="send-to-beta-sigma"
+              class="modal-form"
+            >
+              <.input
+                type="select"
+                name="beta_sigma[bucket_id]"
+                id="beta-sigma-bucket"
+                label="Knowledge bucket"
+                value=""
+                options={Enum.map(buckets, &{"#{&1["company"]["name"]} — #{&1["name"]}", &1["id"]})}
+              />
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" phx-click={hide_modal("beta-sigma-modal")}>Cancel</button>
+                <.button id="send-beta-sigma" class="btn-primary" phx-disable-with="Sending…">Send</.button>
+              </div>
+            </.form>
+          <% {:ok, []} -> %>
+            <p id="beta-sigma-no-buckets" class="text-sm text-slate-600">
+              You have no Beta Sigma buckets you can add files to.
+            </p>
+          <% {:error, message} -> %>
+            <p id="beta-sigma-error" class="text-sm text-rose-700">{message}</p>
+          <% _loading -> %>
+            <p class="text-sm text-slate-500">Loading your buckets…</p>
+        <% end %>
       </.modal>
     </Layouts.app>
     """

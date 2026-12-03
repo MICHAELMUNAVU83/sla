@@ -13,6 +13,7 @@ defmodule SlaWeb.MatterLive.Show do
        matter: matter,
        tab: "overview",
        activity_form: activity_form(),
+       bring_up_form: bring_up_form(),
        users: Accounts.list_users(),
        fee_form:
          to_form(
@@ -170,6 +171,20 @@ defmodule SlaWeb.MatterLive.Show do
     end
   end
 
+  def handle_event("set-bring-up", %{"bring_up" => attrs}, socket) do
+    case Tracker.set_bring_up(socket.assigns.matter, socket.assigns.current_scope.user, attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:bring_up_form, bring_up_form())
+         |> close_modal("bring-up-modal")
+         |> put_flash(:info, "Bring-up set.")}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, :bring_up_form, to_form(changeset, as: :bring_up))}
+    end
+  end
+
   def handle_event("log-activity", %{"activity" => attrs}, socket) do
     bring_up = bring_up_attrs(attrs, socket.assigns.current_scope.user.id)
 
@@ -272,12 +287,20 @@ defmodule SlaWeb.MatterLive.Show do
           <% @tab == "activity" -> %>
             <div class="tab-toolbar mb-5">
               <p>Every action on the file, newest first.</p>
-              <button
-                id="open-activity-modal"
-                type="button"
-                phx-click={show_modal("activity-modal")}
-                class="btn-primary"
-              ><.icon name="hero-plus" class="size-4" /> Log activity</button>
+              <div class="flex gap-2">
+                <button
+                  id="open-bring-up-modal"
+                  type="button"
+                  phx-click={show_modal("bring-up-modal")}
+                  class="btn-secondary"
+                ><.icon name="hero-bell-alert" class="size-4" /> Set bring-up</button>
+                <button
+                  id="open-activity-modal"
+                  type="button"
+                  phx-click={show_modal("activity-modal")}
+                  class="btn-primary"
+                ><.icon name="hero-plus" class="size-4" /> Log activity</button>
+              </div>
             </div>
             <div>
               <div id="activity-timeline" phx-update="stream" class="timeline">
@@ -472,6 +495,28 @@ defmodule SlaWeb.MatterLive.Show do
           </div><div class="form-actions">
             <button type="button" class="btn-secondary" phx-click={hide_modal("activity-modal")}>Cancel</button>
             <.button id="log-activity" class="btn-primary" phx-disable-with="Saving…">Log activity</.button>
+          </div>
+        </.form>
+      </.modal>
+      <.modal id="bring-up-modal" title="Set bring-up" subtitle={@matter.file_number}>
+        <.form for={@bring_up_form} id="bring-up-form" phx-submit="set-bring-up" class="modal-form">
+          <.input field={@bring_up_form[:due_on]} type="date" label="Bring up on" required />
+          <.input
+            field={@bring_up_form[:note]}
+            label="What needs doing?"
+            placeholder="e.g. Chase completion documents, follow up on name search"
+            required
+          />
+          <.input
+            field={@bring_up_form[:assignee_id]}
+            type="select"
+            label="Remind"
+            options={Enum.map(@users, &{&1.name || &1.email, &1.id})}
+            prompt="Myself"
+          />
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" phx-click={hide_modal("bring-up-modal")}>Cancel</button>
+            <.button id="save-bring-up" class="btn-primary" phx-disable-with="Saving…">Set bring-up</.button>
           </div>
         </.form>
       </.modal>
@@ -682,6 +727,17 @@ defmodule SlaWeb.MatterLive.Show do
       as: :activity
     )
   end
+
+  defp bring_up_form,
+    do:
+      to_form(
+        %{
+          "due_on" => Date.add(Date.utc_today(), 7) |> Date.to_iso8601(),
+          "note" => "",
+          "assignee_id" => ""
+        },
+        as: :bring_up
+      )
 
   defp bring_up_attrs(%{"bring_up_in" => ""}, _user_id), do: nil
 

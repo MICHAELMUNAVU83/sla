@@ -83,4 +83,32 @@ defmodule Sla.TrackerTest do
 
     assert {:ok, %{status: "cancelled"}} = Tracker.cancel_bring_up(cancellable)
   end
+
+  test "anyone can set a stand-alone bring-up on a non-litigation matter", %{user: user} do
+    {:ok, client} = Clients.create_client(%{type: "individual", name: "Conveyance Client"})
+
+    {:ok, matter} =
+      Matters.create_matter(%{
+        client_id: client.id,
+        title: "Plot transfer",
+        practice_area: "real_estate",
+        status: "open",
+        opened_on: Date.utc_today()
+      })
+
+    due = Date.add(Date.utc_today(), 5)
+
+    assert {:ok, bring_up} =
+             Tracker.set_bring_up(matter, user, %{
+               "due_on" => Date.to_iso8601(due),
+               "note" => "Chase completion documents",
+               "assignee_id" => ""
+             })
+
+    assert bring_up.assignee_id == user.id
+    assert bring_up.created_by_id == user.id
+    assert is_nil(bring_up.activity_id)
+    assert Enum.any?(Tracker.diary(user.id).upcoming, &(&1.id == bring_up.id))
+    assert {:error, _} = Tracker.set_bring_up(matter, user, %{"due_on" => "", "note" => ""})
+  end
 end

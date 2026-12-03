@@ -87,6 +87,27 @@ defmodule Sla.Tracker do
 
   def cancel_bring_up(bring_up), do: update_bring_up(bring_up, %{status: "cancelled"})
 
+  @doc "Sets a stand-alone bring-up on any matter, whatever its practice area."
+  def set_bring_up(matter, user, attrs) do
+    assignee_id = if attrs["assignee_id"] in [nil, ""], do: user.id, else: attrs["assignee_id"]
+
+    %BringUp{matter_id: matter.id, created_by_id: user.id, status: "pending"}
+    |> BringUp.changeset(%{
+      due_on: attrs["due_on"],
+      note: attrs["note"],
+      assignee_id: assignee_id
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, bring_up} ->
+        broadcast({:bring_up_changed, Repo.preload(bring_up, [:matter, :assignee])})
+        {:ok, bring_up}
+
+      error ->
+        error
+    end
+  end
+
   def create_bring_up(attrs) do
     %BringUp{}
     |> BringUp.changeset(attrs)

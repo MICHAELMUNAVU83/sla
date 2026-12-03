@@ -1,7 +1,7 @@
 defmodule SlaWeb.UserLive.Settings do
   use SlaWeb, :live_view
 
-  alias Sla.{Accounts, Tracker}
+  alias Sla.{Accounts, BetaSigma, Tracker}
 
   @impl true
   def render(assigns) do
@@ -39,6 +39,98 @@ defmodule SlaWeb.UserLive.Settings do
         <.input field={@notification_form[:email]} type="checkbox" label="Daily email digest" />
         <.button class="btn-primary">Save notification preferences</.button>
       </.form>
+
+      <div class="divider" />
+
+      <section id="beta-sigma-connection" class="form-card">
+        <h2 class="section-title">Beta Sigma</h2>
+        <%= if @beta_sigma_connected_at do %>
+          <p id="beta-sigma-connected" class="text-sm text-slate-600">
+            <.icon name="hero-check-circle" class="size-4 text-emerald-600" />
+            Connected since {Calendar.strftime(@beta_sigma_connected_at, "%d %b %Y")}.
+            You can clock in and send documents to Beta Sigma from this app.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              id="open-beta-sigma-connect"
+              type="button"
+              phx-click={show_modal("beta-sigma-connect-modal")}
+              class="btn-secondary"
+            >
+              Change token
+            </button>
+            <button
+              id="disconnect-beta-sigma"
+              type="button"
+              phx-click="disconnect_beta_sigma"
+              data-confirm="Disconnect Beta Sigma? You can connect again with a token at any time."
+              class="btn-secondary"
+            >
+              Disconnect
+            </button>
+          </div>
+        <% else %>
+          <p class="text-sm text-slate-600">
+            Connect your Beta Sigma account to clock in and send documents to Beta Sigma from here.
+          </p>
+          <button
+            id="open-beta-sigma-connect"
+            type="button"
+            phx-click={show_modal("beta-sigma-connect-modal")}
+            class="btn-primary mt-4"
+          >
+            <.icon name="hero-link" class="size-4" /> Connect Beta Sigma
+          </button>
+        <% end %>
+      </section>
+
+      <.modal
+        id="beta-sigma-connect-modal"
+        title="Connect Beta Sigma"
+        subtitle="Use a token from your Beta Sigma account."
+      >
+        <ol class="mb-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
+          <li>
+            Sign in to
+            <a
+              href={@beta_sigma_url <> "/users/settings"}
+              target="_blank"
+              class="font-semibold underline"
+            >
+              Beta Sigma
+            </a>
+            and open Account settings.
+          </li>
+          <li>Under Connected apps, type a name such as SLA and press Create token.</li>
+          <li>Press Copy, then paste the token below.</li>
+        </ol>
+        <.form
+          for={@beta_sigma_form}
+          id="beta-sigma-connect-form"
+          phx-submit="connect_beta_sigma"
+          class="modal-form"
+        >
+          <.input
+            field={@beta_sigma_form[:token]}
+            type="password"
+            label="Beta Sigma token"
+            placeholder="bs_…"
+            autocomplete="off"
+            required
+          />
+          <p :if={@beta_sigma_error} id="beta-sigma-connect-error" class="text-sm text-rose-700">
+            {@beta_sigma_error}
+          </p>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              phx-click={hide_modal("beta-sigma-connect-modal")}
+            >Cancel</button>
+            <.button id="save-beta-sigma-token" class="btn-primary" phx-disable-with="Checking…">Connect</.button>
+          </div>
+        </.form>
+      </.modal>
 
       <div class="divider" />
 
@@ -107,6 +199,10 @@ defmodule SlaWeb.UserLive.Settings do
       |> assign(:password_form, to_form(password_changeset))
       |> assign(:notification_form, to_form(user.notification_preferences, as: :notifications))
       |> assign(:trigger_submit, false)
+      |> assign(:beta_sigma_connected_at, user.beta_sigma_connected_at)
+      |> assign(:beta_sigma_form, to_form(%{"token" => ""}, as: :beta_sigma))
+      |> assign(:beta_sigma_error, nil)
+      |> assign(:beta_sigma_url, Application.get_env(:sla, :beta_sigma)[:base_url])
 
     {:ok, socket}
   end
@@ -169,6 +265,33 @@ defmodule SlaWeb.UserLive.Settings do
       changeset ->
         {:noreply, assign(socket, password_form: to_form(changeset, action: :insert))}
     end
+  end
+
+  def handle_event("connect_beta_sigma", %{"beta_sigma" => %{"token" => token}}, socket) do
+    case BetaSigma.connect(socket.assigns.current_scope.user, token) do
+      {:ok, user, account} ->
+        {:noreply,
+         socket
+         |> assign(:beta_sigma_connected_at, user.beta_sigma_connected_at)
+         |> assign(:beta_sigma_error, nil)
+         |> close_modal("beta-sigma-connect-modal")
+         |> put_flash(:info, "Connected to Beta Sigma as #{account["name"] || account["email"]}.")}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, :beta_sigma_error, BetaSigma.describe_error(reason))}
+    end
+  end
+
+  def handle_event("disconnect_beta_sigma", _params, socket) do
+    {:ok, _user} = BetaSigma.disconnect(socket.assigns.current_scope.user)
+
+    {:noreply,
+     socket
+     |> assign(:beta_sigma_connected_at, nil)
+     |> put_flash(
+       :info,
+       "Beta Sigma disconnected. Revoke the token in Beta Sigma if you no longer need it."
+     )}
   end
 
   def handle_event("update_notifications", %{"notifications" => params}, socket) do

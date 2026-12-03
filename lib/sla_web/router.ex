@@ -48,6 +48,7 @@ defmodule SlaWeb.Router do
       live "/integrations", IntegrationLive.Index, :index
       live "/allocation", AllocationLive.Index, :index
       live "/manual", ManualLive.Index, :index
+      live "/beta-sigma", BetaSigmaLive.Index, :index
       live "/admin/users", AdminUserLive.Index, :index
     end
 
@@ -113,7 +114,6 @@ defmodule SlaWeb.Router do
 
     live_session :current_user,
       on_mount: [{SlaWeb.UserAuth, :mount_current_scope}] do
-      live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
     end

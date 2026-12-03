@@ -7,6 +7,11 @@
 # General application configuration
 import Config
 
+# Beta Sigma, the group's staff system. Each person connects their own account
+# by pasting a personal API token (created in Beta Sigma's settings) into their
+# SLA settings; see Sla.BetaSigma.
+config :sla, :beta_sigma, base_url: "https://betasigmacorporation.com"
+
 config :sla, :scopes,
   user: [
     default: true,

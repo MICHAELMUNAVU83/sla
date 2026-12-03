@@ -58,16 +58,18 @@ defmodule SlaWeb.ManualLive.Index do
       id: "bring-ups",
       title: "Bring-up system",
       intro:
-        "Bring-ups are reminders to come back to a file on a set date, so nothing is forgotten.",
+        "Bring-ups are reminders to come back to a file on a set date, so nothing is forgotten. Anyone can set one on any file they handle, whether it's a court case, a conveyance, a company registration or anything else.",
       steps: [
         "On a matter, open the Activity tab and press Log activity to record what happened (a call, a filing, a letter).",
         "In the same popup, choose when to bring the file up again (tomorrow, in 7 days, or a date you pick) and who should be reminded.",
+        "To set a reminder without logging an activity, press Set bring-up on the Activity tab, pick the date, write what needs doing and choose who to remind.",
         "Open Bring-up system to see your reminders under Overdue, Today and Upcoming.",
         "Press Complete when it's done, Snooze 7d to push it back a week, or pick another person to hand it over. Partners can view anyone's bring-ups."
       ],
       shots: [
         {"matter-activity.png", "A matter's activity history"},
         {"log-activity.png", "Logging an activity and setting a bring-up"},
+        {"set-bring-up.png", "Setting a bring-up on its own"},
         {"diary.png", "Your bring-ups: overdue, today and upcoming"}
       ]
     },
@@ -99,6 +101,25 @@ defmodule SlaWeb.ManualLive.Index do
         {"documents.png", "The document library"},
         {"documents-upload.png", "Uploading documents"},
         {"document-view.png", "Viewing a document and its versions"}
+      ]
+    },
+    %{
+      id: "beta-sigma",
+      title: "Beta Sigma (clocking in and shared knowledge)",
+      intro:
+        "Beta Sigma is our group's staff system. From here you can clock in and out and send documents to its knowledge library, using your own Beta Sigma account.",
+      steps: [
+        "First, connect your account (you only do this once). Sign in to Beta Sigma, open Account settings, and under Connected apps type a name such as SLA and press Create token. Press Copy.",
+        "Back here, open Settings (the gear at the top right), press Connect Beta Sigma, paste the token and press Connect.",
+        "Open Beta Sigma in the menu. The top line shows which Beta Sigma account you are connected as.",
+        "Under Clock in and out, press Clock in when you start work. Press Start break and End break for breaks, and Clock out when you finish. This counts on your Beta Sigma timesheet.",
+        "Under Knowledge buckets you can see the libraries you have access to. To add a document to one, open the document under Document management, press Send to Beta Sigma, choose the bucket and press Send. Files up to 7 MB can be sent.",
+        "To stop, press Disconnect in Settings, and revoke the token in Beta Sigma. If you see that you have no employment record, ask HR."
+      ],
+      shots: [
+        {"beta-sigma-connect.png", "Connecting your Beta Sigma account in Settings"},
+        {"beta-sigma.png", "Your Beta Sigma workspace"},
+        {"document-beta-sigma.png", "Sending a document to a knowledge bucket"}
       ]
     },
     %{
